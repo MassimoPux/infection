@@ -40,6 +40,12 @@ test('first infected: 1 below 8 players, 2 from 8', () => {
     assert.strictEqual(g.cureTarget, 2.5 * n); assert.strictEqual(g.supplies, 3);
   }
 });
+test('the host can choose how many start infected', () => {
+  for (const n of [1, 2, 3]) {
+    const g = new Game('1', 0); for (let i = 0; i < 9; i++) g.addPlayer('p' + i);
+    g.setSettings({ firstInfected: n }); g.start(0); assert.strictEqual(g.infected().length, n);
+  }
+});
 test('first strain takes 6 minutes a level, normal strain 3, and death follows level 5', () => {
   const { g, p } = setup(6, { trialEvery: 600, outbreak: 0 });
   g.nextTrialAt = 1e12;

@@ -177,7 +177,7 @@ function viewStart() {
 
 const SETTING_LABELS = {
   curePerPlayer: 'Cure points needed per player', trialEvery: 'Seconds between cure trials', trialCost: 'Supplies per trial', suppressCost: 'Supplies per suppressant', tasksPerSupply: 'Solo tasks per supply',
-  levelMin: 'Minutes per level', firstMin: 'Minutes per level, first strain', firstInfected: 'Infected at the start (0 = automatic)', taintSec: 'Contamination, seconds', outbreak: 'Deadly outbreak chance, %',
+  levelMin: 'Minutes per level', firstMin: 'Minutes per level, first strain', taintSec: 'Contamination, seconds', outbreak: 'Deadly outbreak chance, %',
   spread1: 'Level 1 spread, %', spread2: 'Level 2 spread, %', spread3: 'Level 3 spread, %', spread4: 'Level 4 spread, %', spread5: 'Level 5 spread, %',
 };
 function viewLobby(st) {
@@ -188,6 +188,8 @@ function viewLobby(st) {
   <div class="card center"><div>Game code</div><div class="code">${esc(st.game)}</div><div class="invite-qr" id="invite"></div></div>
   <div class="card"><h3>Players (${st.players.length})</h3><ul class="list">${st.players.map((p) => `<li><span>${esc(p.name)}${p.host ? ' <span class="chip">host</span>' : ''}${p.bot ? ' <span class="chip">bot</span>' : ''}</span><span class="row fit">${host && st.debug ? `<label class="check" style="margin:0"><input type="checkbox" data-force="${p.id}"${p.forced ? ' checked' : ''}> first</label>` : ''}${host && !p.host ? `<button class="small ghost fit" data-act="kick" data-id="${p.id}">Remove</button>` : ''}</span></li>`).join('')}</ul>
     <p class="small muted">Best with 6 to 9 players. You need at least ${st.minPlayers}.</p></div>
+  <div class="card"><h3 id="fi">Infected at the start</h3><div class="choices" role="group" aria-labelledby="fi">${[0, 1, 2, 3].map((n) => `<button class="${st.settings.firstInfected === n ? 'on' : ''}" aria-pressed="${st.settings.firstInfected === n}" data-act="firstInfected" data-n="${n}"${off}>${n || 'Auto'}</button>`).join('')}</div>
+    <p class="small muted">${st.settings.firstInfected ? 'Nobody is told who.' : `Auto starts with ${st.players.length >= 8 ? 2 : 1} for ${st.players.length} ${st.players.length === 1 ? 'player' : 'players'}: 1, or 2 with 8 or more. Nobody is told who.`}</p></div>
   <div class="card"><h3>Sites</h3><p class="small muted">${host ? 'Name each site after where its card is. These are the same cards as False Colours and Thirst.' : 'Where each card is.'}</p>
     <div class="grid2">${st.siteNames.map((n, i) => `<div><label for="sn-${i}">Site ${i + 1}</label><input id="sn-${i}" data-site="${i + 1}" maxlength="24" value="${esc(n)}" placeholder="Site ${i + 1}"${off}></div>`).join('')}</div>
     <label for="meet">Where everyone meets for votes</label><select id="meet"${off}>${st.siteNames.map((_, i) => `<option value="${i + 1}"${st.meetingSite === i + 1 ? ' selected' : ''}>${esc(siteName(i + 1))}</option>`).join('')}</select></div>
@@ -569,7 +571,7 @@ const TAPS = {
     try { const j = await post(path, { name, ...extra }); history.replaceState(null, '', '/'); saveSess({ game: j.game, secret: j.secret }); connect(); } catch (e) { toast(e.message, 'error'); }
   },
   leave() { if (S.st && S.st.phase === 'running' && !confirm('Leave this game?')) return; saveSess(null); saveHostSess(null); closeAll(); Sound.setActive(false); connect(); },
-  kick: (d) => act('kick', { id: d.id }), addBot: () => act('addBot'), start: () => act('start'), lobby: () => act('lobby'), resetSettings: () => act('resetSettings'),
+  kick: (d) => act('kick', { id: d.id }), addBot: () => act('addBot'), start: () => act('start'), lobby: () => act('lobby'), resetSettings: () => act('resetSettings'), firstInfected: (d) => act('settings', { values: { firstInfected: Number(d.n) } }),
   briefed() { Sound.play('start'); return act('briefed'); },
   mute() { Sound.setMuted(!Sound.isMuted()); render(); },
   toggleMe() { S.showMe = !S.showMe; render(); },

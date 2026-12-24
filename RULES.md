@@ -39,6 +39,8 @@ If one cure trial both fills the cure bar and infects the last healthy player, t
    - **1 player** in a 6–7 player game
    - **2 players** in an 8–9 player game
 
+   The host can choose 1, 2 or 3 in the lobby instead.
+
 Nobody is told who was infected, **not even the infected player**.
 
 ---
