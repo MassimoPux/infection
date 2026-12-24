@@ -4,8 +4,30 @@
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const DISH = `<svg class="dish" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92" fill="#fff6dc"/><circle cx="100" cy="100" r="81" fill="none" stroke="#123c44" stroke-width="4"/>
-  <g class="germ"><g stroke="#123c44" stroke-width="8" stroke-linecap="round"><path d="M100 46V32M138 62l10-10M154 100h14M138 138l10 10M100 154v14M62 138l-10 10M46 100H32M62 62 52 52"/></g><circle cx="100" cy="100" r="48" fill="#e4502f" stroke="#123c44" stroke-width="6"/><g fill="#123c44"><circle cx="86" cy="88" r="10"/><circle cx="118" cy="96" r="7"/><circle cx="96" cy="122" r="8"/></g></g></svg>`;
+// The specimen: healthy pink tissue with a dark growth covering `bad` (0 to 1) of it.
+// The first cells to turn are the last to be cured, and one of them is watching.
+function specimen(name, bad, eyes = 1) {
+  const s = SLIDES[name]; const n = Math.round(s.cells.length * bad);
+  const key = `${name}|${n}|${eyes}`;
+  if (specimen.cache[key]) return specimen.cache[key];
+  const HEALTHY = ['#ffc2d8', '#ffd0e1', '#fbb3cf']; const BAD = ['#3a0f63', '#54157c', '#2a0a4d'];
+  // Only cells well inside the picture can have eyes, so they are never cropped away.
+  const inside = s.cells.filter(([x, y, order]) => order < n && x > s.w * 0.14 && x < s.w * 0.86 && y > 28 && y < s.h - 28).map((c) => c[2]).sort((p, q) => p - q);
+  const watching = new Set(name === 'rim' ? [0.2, 0.55, 0.9].map((f) => inside[Math.floor(inside.length * f)]) : inside.filter((o) => o % 23 === 0 && o / 23 < eyes));
+  let a = ''; let b = ''; let top = '';
+  s.cells.forEach(([x, y, order, r, tilt, ok, sick], i) => {
+    if (order >= n) { a += `<polygon points="${ok}" fill="${HEALTHY[i % 3]}" stroke="${HEALTHY[i % 3]}"/><circle cx="${x}" cy="${y}" r="${r - 1}" fill="#b05fb8"/>`; return; }
+    const c = BAD[i % 3];
+    b += `<polygon points="${sick}" fill="${c}" stroke="${c}"/>`;
+    if (watching.has(order)) top += `<g class="eyes"><ellipse cx="${x - 7}" cy="${y}" rx="6" ry="8" fill="#fff"/><ellipse cx="${x + 7}" cy="${y}" rx="6" ry="8" fill="#fff"/><circle cx="${x - 6}" cy="${y + 2}" r="3" fill="#1b0633"/><circle cx="${x + 8}" cy="${y + 2}" r="3" fill="#1b0633"/></g>`;
+    else b += `<ellipse cx="${x}" cy="${y}" rx="${r + 3}" ry="${r + 1}" transform="rotate(${tilt} ${x} ${y})" fill="#ff3f86"/>`;
+  });
+  return (specimen.cache[key] = `<svg viewBox="0 0 ${s.w} ${s.h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g stroke-width="6" stroke-linejoin="round">${a}${b}</g>${top}</svg>`);
+}
+specimen.cache = {};
+const slab = (label, bad, cls = '', eyes = 1) => `<header class="label">${label}</header><div class="slide ${cls}">${specimen('band', bad, eyes)}</div>`;
+// How much of the slide is still diseased. It shows the cure and nothing else: never how many players are infected.
+const uncured = (st) => 0.6 * Math.max(0, 1 - st.cure / st.cureTarget);
 
 const S = { sess: null, hostSess: null, st: null, es: null, offset: 0, solo: false, play: null, sheet: null, showMe: false, seenFeed: 0, seenInbox: 0, shownTrial: 0, trialResult: null, ui: null, sel: null };
 
@@ -68,10 +90,10 @@ function receive(st) {
   setConn(true);
   news(st, !prev);
   if (prev && prev.phase !== st.phase) {
-    closeAll(); S.trialResult = null; S.showMe = false;
+    closeAll(); S.trialResult = null; S.showMe = false; S.toTop = true;
     if (st.phase === 'over') Sound.play(st.result.winner === 'cure' ? 'win' : 'lose');
   }
-  if (prev && prev.me.alive && !st.me.alive) { closeAll(); buzz([400, 100, 400]); }
+  if (prev && prev.me.alive && !st.me.alive) { closeAll(); S.toTop = true; buzz([400, 100, 400]); }
   // Results stay up for the people who were in the trial until they close them.
   const lt = st.lastTrial;
   if (!prev) S.shownTrial = lt ? lt.id : 0;
@@ -82,6 +104,7 @@ function receive(st) {
   if (S.solo && ((prev && prev.me.solo && !st.me.solo) || st.vote) && !(S.play && S.play.result)) { if (S.play && !S.play.sent && st.vote) toast('Your task stopped for the vote.'); if (!S.play || !S.play.sent) closeSolo(); }
   Sound.setActive(st.phase !== 'lobby');
   render();
+  if (S.toTop) { S.toTop = false; scrollTo(0, 0); }
   renderOverlay();
   if (S.sheet) renderSheet();
 }
@@ -107,7 +130,7 @@ function news(st, first) {
     if (e.kind === 'vote' || e.kind === 'death') buzz([300, 80, 300]);
   }
   // Private news never shows its text or makes a sound: people nearby could see or hear it.
-  if (i > S.seenInbox) { if (!S.showMe) toast('You have a private message. Open your health card.'); buzz([60]); }
+  if (i > S.seenInbox) { if (!S.showMe) toast('You have a private message. Check your health.'); buzz([60]); }
   S.seenFeed = Math.max(S.seenFeed, f); S.seenInbox = Math.max(S.seenInbox, i);
 }
 function buzz(p) { try { navigator.vibrate?.(p); } catch {} }
@@ -132,7 +155,7 @@ function render() {
   const open = $$('#app details[open]').map((d) => d.id);
   let html;
   if (!S.sess) html = viewStart();
-  else if (!st) html = `<div class="title">${DISH}<p class="muted">Waking up the server…</p></div>`;
+  else if (!st) html = slab('<h1>Infection</h1><p>Waking up the server…</p>', 0.36);
   else if (st.phase === 'lobby') html = viewLobby(st);
   else if (st.phase === 'over') html = viewOver(st);
   else if (st.spectator) html = viewSpectator(st);
@@ -146,7 +169,7 @@ function render() {
 
 function viewStart() {
   const m = location.pathname.match(/\/join\/(\d{4})/);
-  return `<div class="title">${DISH}<h1>Infection</h1><p>One team. One disease. Find the cure before it finds you.</p></div>
+  return `${slab('<h1>Infection</h1><p>One team. One disease. Find the cure before it finds you.</p>', 0.36)}
   <div class="card"><label for="name">Your name</label><input id="name" maxlength="20" autocomplete="off" value="${esc(store.get('name') || '')}">
     <label for="code">Game code</label><input id="code" inputmode="numeric" maxlength="4" placeholder="4 digits" value="${m ? m[1] : ''}">
     <div style="height:14px"></div><button data-act="join">Join game</button><button class="ghost" data-act="create">Host a new game</button></div>`;
@@ -161,7 +184,7 @@ function viewLobby(st) {
   const host = st.isHost; const off = host ? '' : ' disabled';
   const field = (k) => `<div><label for="set-${k}">${SETTING_LABELS[k]}</label><input id="set-${k}" data-setting="${k}" type="number" inputmode="decimal" step="any" min="${st.limits[k][1]}" max="${st.limits[k][2]}" value="${st.settings[k]}"${off}></div>`;
   const changed = Object.keys(SETTING_LABELS).filter((k) => st.settings[k] !== st.limits[k][0]).length;
-  return `<div class="title compact">${DISH}<h1>Infection</h1></div>
+  return `${slab('<h1>Infection</h1>', 0.22, 'short')}
   <div class="card center"><div>Game code</div><div class="code">${esc(st.game)}</div><div class="invite-qr" id="invite"></div></div>
   <div class="card"><h3>Players (${st.players.length})</h3><ul class="list">${st.players.map((p) => `<li><span>${esc(p.name)}${p.host ? ' <span class="chip">host</span>' : ''}${p.bot ? ' <span class="chip">bot</span>' : ''}</span><span class="row fit">${host && st.debug ? `<label class="check" style="margin:0"><input type="checkbox" data-force="${p.id}"${p.forced ? ' checked' : ''}> first</label>` : ''}${host && !p.host ? `<button class="small ghost fit" data-act="kick" data-id="${p.id}">Remove</button>` : ''}</span></li>`).join('')}</ul>
     <p class="small muted">Best with 6 to 9 players. You need at least ${st.minPlayers}.</p></div>
@@ -178,8 +201,8 @@ function viewLobby(st) {
 
 function viewBriefing(st) {
   const s = st.settings;
-  return `<div class="title compact">${DISH}<h2 style="color:var(--yellow)">The outbreak has begun</h2></div>
-  <div class="card"><p><b>Everyone is on the same team, even the infected.</b> Fill the cure bar and everyone still alive wins. If nobody healthy is left, everyone loses.</p>
+  return `${slab('<h1>The outbreak has begun</h1>', 0.1, 'short')}
+  <div class="card"><p><b>Everyone is on the same team, even the infected.</b> Finish the cure and everyone still alive wins. If nobody healthy is left, everyone loses.</p>
     <p><b>You could be infected right now.</b> Your phone only tells you at level 2.</p>
     <p><b>Solo tasks</b> earn supplies. <b>Cure trials</b> spend them, and only infected players add cure points.</p>
     <p><b>Sicker players add more</b>, but spread it more. Level 3 and up also contaminates sites.</p>
@@ -189,8 +212,8 @@ function viewBriefing(st) {
 }
 
 function cureBar(st) {
-  const pct = Math.min(100, st.cure / st.cureTarget * 100);
-  return `<div class="vial"><div class="lbl"><span>Cure</span><span>${st.cure} of ${st.cureTarget}</span></div><div class="tube" role="progressbar" aria-label="Cure" aria-valuenow="${st.cure}" aria-valuemax="${st.cureTarget}"><div style="width:${pct}%"></div></div></div>`;
+  return `<div class="slide short" role="progressbar" aria-label="Cure" aria-valuenow="${st.cure}" aria-valuemax="${st.cureTarget}">${specimen('band', uncured(st))}</div>
+    <p class="cured"><b>${Math.min(st.cure, st.cureTarget)} of ${st.cureTarget} cured</b></p>`;
 }
 function stats(st) {
   const n = st.settings.tasksPerSupply;
@@ -220,7 +243,7 @@ const CAUSE = { vote: 'voted out', disease: 'died of the disease', left: 'left t
 
 function viewHome(st) {
   const me = st.me;
-  return `<div class="topbar"><div class="who">${esc(me.name)}</div><div class="row fit"><span class="mono" data-up="${st.startedAt}">${mmss(now() - st.startedAt)}</span><button class="small ghost" data-act="mute">${Sound.isMuted() ? 'Sound off' : 'Sound on'}</button></div></div>
+  return `<header class="label topbar"><div class="who">${esc(me.name)}</div><div class="row fit"><span class="mono" data-up="${st.startedAt}">${mmss(now() - st.startedAt)}</span><button class="small ghost" data-act="mute">${Sound.isMuted() ? 'Sound off' : 'Sound on'}</button></div></header>
   ${cureBar(st)}${trialCard(st)}${stats(st)}<div style="height:14px"></div>
   ${me.solo && !S.solo ? `<button class="big" data-act="openSolo">Return to ${esc(me.solo.name)}</button>` : st.trial && st.trial.mine ? '' : '<button class="big" data-act="scan">Scan a site</button>'}
   ${healthCard(st)}
@@ -235,10 +258,10 @@ function viewHome(st) {
 // Everything private sits behind a tap, and looks the same for healthy and level 1 players.
 function healthCard(st) {
   const me = st.me; const s = st.settings;
-  if (!S.showMe) return '<div class="card dark secret" role="button" tabindex="0" data-act="toggleMe">Tap to open your private health card</div>';
+  if (!S.showMe) return '<button class="ghost" data-act="toggleMe">Check my health in private</button>';
   const l = me.level;
   const tests = Object.entries(me.tests);
-  return `<div class="card me"><div class="row"><h3 style="margin:0">Your health</h3><button class="small ghost fit" data-act="toggleMe">Hide</button></div>
+  return `<div class="card me"><div class="row"><h3 style="margin:0">Your slide</h3><button class="small ghost fit" data-act="toggleMe">Hide</button></div>
     ${l ? `<div class="lvl">Level ${l}</div><p>${s['spread' + l]}% chance to infect each healthy player in a trial. You add ${st.points[l]} cure ${st.points[l] === 1 ? 'point' : 'points'}.</p>${l >= 3 ? '<p>You contaminate every site where you do a task.</p>' : ''}<p>${l === 5 ? '<b>The disease will kill you soon.</b>' : 'Your level rises every few minutes.'}</p>
       ${me.suppressed ? '<p class="small">You have used your suppressant.</p>' : l >= 2 ? `<button data-act="suppress"${st.supplies < s.suppressCost ? ' disabled' : ''}>Take a suppressant (${s.suppressCost} supplies)</button><p class="small muted">Drops you one level. Once per game. Everyone sees the supplies fall, but not who took them.</p>` : ''}`
       : '<div class="lvl">No symptoms</div><p>You could be healthy, or level 1 without knowing it.</p>'}
@@ -250,8 +273,7 @@ function healthCard(st) {
 const fullRows = (st, extra = () => '') => `<ul class="list">${st.players.map((p) => `<li class="${p.alive ? '' : 'dead'}" style="flex-wrap:wrap"><span class="nm">${esc(p.name)}</span><span><span class="chip ${p.level ? 'sick' : ''}">${p.level ? `level ${p.level}` : 'healthy'}</span>${p.first ? ' <span class="chip">first strain</span>' : ''}</span>${extra(p)}</li>`).join('')}</ul>`;
 
 function viewSpectator(st) {
-  return `<div class="title compact"><h2>You are dead</h2><p>You can see everything, but you can't help. <b>Don't tell the living.</b></p></div>
-  ${cureBar(st)}${stats(st)}${trialCard(st)}
+  return `<header class="label"><h1>You are dead</h1><p>You can see everything, but you can't help. <b>Don't tell the living.</b></p></header>${cureBar(st)}${stats(st)}${trialCard(st)}
   ${st.vote ? `<div class="card alert"><h3>Vote on ${esc(nameOf(st.vote.target))}</h3><p>Called by ${esc(nameOf(st.vote.caller))}. ${cd(st.vote.deadline)}</p></div>` : ''}
   <div class="card dark"><h3>Everyone</h3>${fullRows(st)}</div>
   <div class="card dark"><h3>Contaminated sites</h3>${st.taints.length ? `<ul class="list">${st.taints.map((t) => `<li><span>${esc(siteName(t.site))}, by ${esc(t.by)}</span>${cd(t.until)}</li>`).join('')}</ul>` : '<p class="muted">None right now.</p>'}</div>
@@ -264,7 +286,7 @@ function viewOver(st) {
     cure ? (p.alive ? 'Won' : 'Lost') : 'Lost', !p.alive && `${CAUSE[p.cause]} at ${mmss(p.diedAt)}`,
     p.infection && `caught it at ${mmss(p.infection.at)}: ${p.infection.how}${p.infection.by ? ` with ${esc(p.infection.by)}` : ''}`,
     p.lies && `${p.lies} ${p.lies === 1 ? 'lie' : 'lies'} in trials`, p.suppressed && 'took a suppressant', `${p.done} solo tasks`].filter(Boolean).join(' · ')}</div>`;
-  return `<div class="title">${DISH}<h1>${cure ? 'Cured' : 'Wiped out'}</h1><p>${esc(st.result.text)}</p></div>${cureBar(st)}
+  return `${slab(`<h1>${cure ? 'Cured' : 'Wiped out'}</h1><p>${esc(st.result.text)}</p>`, cure ? 0 : 1, '', 9)}<p class="cured"><b>${Math.min(st.cure, st.cureTarget)} of ${st.cureTarget} cured</b></p>
   <div class="card"><h3>The truth</h3>${fullRows(st, line)}</div>
   ${st.isHost ? '<button class="big" data-act="lobby">Back to the lobby</button>' : '<p class="center muted">The host can start another game.</p>'}
   <div class="card dark"><h3>The whole game, latest first</h3>${feedRows(st.timeline)}</div><button class="ghost" data-act="leave">Leave game</button>`;
@@ -304,8 +326,8 @@ function voteScreen(st) {
   let body;
   if (v.stage === 'gather') body = `<p>Everyone to <b>${esc(siteName(st.meetingSite))}</b>.</p><p class="clock">${cd(v.deadline)}</p><p>${v.here.length} of ${v.total} here</p><button class="big" data-act="voteMove" data-move="here"${v.mine.here ? ' disabled' : ''}>${v.mine.here ? 'Waiting for the others' : 'I\'m here'}</button>`;
   else if (v.stage === 'talk') body = `<p>${mine ? 'Make your case.' : `Should ${target} go?`} Talk it out.</p><p class="clock">${cd(v.deadline)}</p><p>${v.ready} of ${v.total} ready to vote</p><button data-act="voteMove" data-move="ready"${v.mine.ready ? ' disabled' : ''}>${v.mine.ready ? 'Waiting for the others' : 'I\'m ready to vote'}</button>`;
-  else body = `<p>Your vote is secret. It takes ${v.need} of ${v.total} to remove ${mine ? 'you' : target}. Not voting counts as no.</p><p class="clock">${cd(v.deadline)}</p>${v.mine.cast ? `<p>Vote sent. ${v.cast} of ${v.total} have voted.</p>` : `<button class="big danger" data-act="cast" data-yes="1">Vote ${mine ? 'yourself' : 'them'} out</button><button class="big" data-act="cast">Let ${mine ? 'yourself' : 'them'} stay</button>`}`;
-  return `<div class="sheet task"><div class="where">${esc(nameOf(v.caller))} called a vote</div><h1 style="margin:18px 0">${mine ? 'You' : target}</h1>${body}<p class="muted">The disease and every timer are paused.</p></div>`;
+  else body = `<p>Your vote is secret. It takes ${v.need} of ${v.total} to remove ${mine ? 'you' : target}. Not voting counts as no.</p><p class="clock">${cd(v.deadline)}</p>${v.mine.cast ? `<p>Vote sent. ${v.cast} of ${v.total} have voted.</p>` : `<button class="big danger" data-act="cast" data-yes="1">Vote ${mine ? 'yourself' : 'them'} out</button><button class="big stay" data-act="cast">Let ${mine ? 'yourself' : 'them'} stay</button>`}`;
+  return `<div class="slide rim">${specimen('rim', 0.5)}<div class="plate"><b>${esc(nameOf(v.caller))} called a vote</b><h1>${mine ? 'You' : target}</h1></div></div><div class="sheet votes center">${body}<p class="muted">The disease and every timer are paused.</p></div>`;
 }
 
 function declareScreen(st) {
@@ -314,7 +336,7 @@ function declareScreen(st) {
   return `<div class="sheet task"><div class="where">Cure trial at ${esc(siteName(t.site))}</div><h2 style="margin-top:14px">Declare your level</h2>
     <p>Everyone will see it. A wrong declaration halves the cure points.</p><p class="clock">${cd(t.deadline)}</p>
     ${done ? `<p style="margin-top:40px">Declared. Waiting for ${names(t.members.filter((id) => !t.declared.includes(id)))}.</p>`
-      : `<button class="big" data-act="declare" data-level="0">Healthy</button><p>or infected, level</p><div class="levels">${[1, 2, 3, 4, 5].map((l) => `<button data-act="declare" data-level="${l}" aria-label="Level ${l}">${l}</button>`).join('')}</div>`}
+      : `<button class="big stay" data-act="declare" data-level="0">Healthy</button><p>or infected, level</p><div class="levels">${[1, 2, 3, 4, 5].map((l) => `<button data-act="declare" data-level="${l}" aria-label="Level ${l}">${l}</button>`).join('')}</div>`}
     <p class="muted">This trial needs level ${t.required} or higher.</p></div>`;
 }
 
@@ -328,9 +350,9 @@ function cellSvg(c) {
   const pts = Array.from({ length: N }, (_, i) => { const [x, y] = f(2 * Math.PI * i / N); const k = c.edge === 'spiky' && i % 2 ? 1.28 : 1; return `${(x * k).toFixed(1)},${(y * k).toFixed(1)}`; }).join(' ');
   const nuc = { 1: [[0, 0]], 2: [[-16, 0], [16, 0]], 3: [[-15, 9], [15, 9], [0, -14]], 4: [[-15, -11], [15, -11], [-15, 13], [15, 13]] }[c.nuclei] || [];
   const tails = Array.from({ length: c.tails || 0 }, (_, i) => { const x = (i - (c.tails - 1) / 2) * 24; return `<path d="M${x} 38q-12 14 0 26t0 26" />`; }).join('');
-  return `<svg viewBox="-100 -88 200 184" aria-hidden="true"><g fill="none" stroke="#123c44" stroke-width="6" stroke-linecap="round">${tails}</g>
-    <polygon points="${pts}" fill="${c.shape ? '#f08a5d' : '#fff6dc'}" stroke="#123c44" stroke-width="${c.shape ? 6 : 2}" stroke-linejoin="round"${c.edge === 'dashed' ? ' stroke-dasharray="13 9"' : ''}/>
-    <g fill="#123c44">${nuc.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9"/>`).join('')}</g></svg>`;
+  return `<svg viewBox="-100 -88 200 184" aria-hidden="true"><g fill="none" stroke="#2a0a4d" stroke-width="6" stroke-linecap="round">${tails}</g>
+    <polygon points="${pts}" fill="${c.shape ? '#ff9fc2' : '#fff'}" stroke="#2a0a4d" stroke-width="${c.shape ? 6 : 2}" stroke-linejoin="round"${c.edge === 'dashed' ? ' stroke-dasharray="13 9"' : ''}/>
+    <g fill="#2a0a4d">${nuc.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9"/>`).join('')}</g></svg>`;
 }
 
 const group = (data) => act('group', { data });
@@ -358,7 +380,7 @@ function trialTask(t) {
       b.classList.toggle('down', g.pressed); b.textContent = g.pressed ? 'Pressed' : 'Inject'; stat.textContent = `${g.count} of ${g.total} pressed · ${g.tries} ${g.tries === 1 ? 'try' : 'tries'} left`;
     } else {
       if (S.hold && S.hold !== g.round) { S.hold = null; b.classList.remove('down'); }
-      $('#ghelp').textContent = 'Everyone holds. When the button turns red, let go straight away.';
+      $('#ghelp').textContent = 'Everyone holds. When the button turns pink, let go straight away.';
       stat.textContent = `${g.down} of ${g.total} holding · ${g.tries} ${g.tries === 1 ? 'try' : 'tries'} left`;
       steadyCue();
     }
@@ -387,7 +409,7 @@ setInterval(steadyCue, 40);
 // ---------- solo tasks ----------
 
 const SOLO_HELP = {
-  pipette: 'Stop the marker inside the green zone, three times.', culture: 'Memorise the colonies, then pick the matching dish. Two rounds.',
+  pipette: 'Stop the marker inside the light zone, three times.', culture: 'Memorise the colonies, then pick the matching dish. Two rounds.',
   centrifuge: 'Tap left and right to keep the ball inside the dashed ring for 12 seconds.', vials: 'Tap the vials from lowest to highest. One mistake fails it.', microscope: 'Find the odd cell on each slide. Three slides.',
 };
 function openSolo() { S.solo = true; S.play = null; renderOverlay(); }
@@ -398,7 +420,7 @@ function renderSolo() {
   if (p) {
     const r = p.result;
     el.innerHTML = `<div class="sheet task"><div class="where">${esc(p.site)}</div><div class="result-big ${r.ok ? 'ok' : 'bad'}">${r.ok ? 'Task done' : 'Task failed'}</div>
-      <p>${r.ok ? (r.supply ? 'That earned the group 1 supply.' : 'One step closer to the next supply.') : 'Nothing earned. Try another site.'}</p>${r.kit ? '<p class="card"><b>You found a test kit.</b> It\'s on your health card.</p>' : ''}<button data-act="closeSolo">Close</button></div>`;
+      <p>${r.ok ? (r.supply ? 'That earned the group 1 supply.' : 'One step closer to the next supply.') : 'Nothing earned. Try another site.'}</p>${r.kit ? '<p class="card"><b>You found a test kit.</b> It\'s with your health check.</p>' : ''}<button data-act="closeSolo">Close</button></div>`;
     return;
   }
   if (!s) { el.innerHTML = '<div class="sheet task"><p>Opening the site…</p></div>'; return; }
@@ -482,7 +504,7 @@ const GAMES = {
     limit(p, p.z.limitMs);
     const round = () => {
       const r = p.z.rounds[out.length]; const [a, b] = kinds[r.kind];
-      el.innerHTML = screen(p, `Slide ${out.length + 1} of 3. Find the odd one.`, `<div class="cells" style="grid-template-columns:repeat(${Math.sqrt(r.n)},1fr);gap:4px">${Array.from({ length: r.n }, (_, i) => `<button data-i="${i}" aria-label="Cell ${i + 1}" style="background:var(--paper)">${cellSvg(i === r.odd ? b : a)}</button>`).join('')}</div>`);
+      el.innerHTML = screen(p, `Slide ${out.length + 1} of 3. Find the odd one.`, `<div class="cells" style="grid-template-columns:repeat(${Math.sqrt(r.n)},1fr);gap:4px">${Array.from({ length: r.n }, (_, i) => `<button data-i="${i}" aria-label="Cell ${i + 1}" style="background:var(--pale)">${cellSvg(i === r.odd ? b : a)}</button>`).join('')}</div>`);
       $$('[data-i]', el).forEach((x) => x.addEventListener('click', () => { out.push(Number(x.dataset.i)); if (out[out.length - 1] !== r.odd || out.length === 3) submitSolo(p, out); else round(); }));
     };
     round();
@@ -572,7 +594,6 @@ document.addEventListener('click', async (e) => {
   S.busy = b.dataset.act;
   try { await TAPS[b.dataset.act]({ ...b.dataset }); } finally { S.busy = null; }
 });
-document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.secret')) { e.preventDefault(); e.target.click(); } });
 document.addEventListener('change', (e) => {
   const el = e.target;
   if (el.dataset.site && el.tagName === 'INPUT') return act('siteName', { site: Number(el.dataset.site), name: el.value });

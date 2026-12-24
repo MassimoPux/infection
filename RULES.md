@@ -18,7 +18,7 @@ So if you're infected, do you tell the truth and trust the group, or hide it and
 
 ## 2. Winning and losing
 
-**The team wins** when the cure bar is full.
+**The team wins** when the cure bar is full. In the app, the bar is the dark growth on the slide: it shrinks as the cure gets closer. It never shows how many players are infected.
 
 - Every player still alive wins, infected or not.
 - Every player who has died loses, however they died.
