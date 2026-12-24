@@ -99,7 +99,7 @@ Two players can use the same site at once.
 
 **Rewards**
 
-- Every **3 successful solo tasks** by the group add **1 supply** to the shared pool.
+- Every **5 successful solo tasks** by the group add **1 supply** to the shared pool. The host can change this number in the lobby.
 - Each successful task also has a **1 in 20 chance** of giving you a test kit.
 - Failing a task earns nothing. There is no other penalty.
 
@@ -281,32 +281,28 @@ Players may say anything they like to each other, true or false. They may not sh
 
 ## 14. Balance
 
-These are results from 4,000 simulated games for each row. The bots don't argue, bluff or show mercy, and half of them lie. The simulation doesn't include failed tasks, missed trials or pauses for votes, so real games will differ.
+These are results from 1,000 bot games for each row, played on the real game engine with the standard settings. The bots don't argue, bluff or show mercy, so real games will differ.
 
 | Players | Group's strategy | Team wins | First infected wins | Average length |
 |---|---|---|---|---|
-| 6 | Never vote | 79% | 79% | 24 min |
-| 6 | Vote out at level 5 | 82% | 63% | 25 min |
-| 6 | Vote out at level 4 | 83% | 10% | 28 min |
-| 6 | Vote out at level 3 | 36% | 2% | 33 min |
-| 7 | Never vote | 73% | 72% | 27 min |
-| 7 | Vote out at level 5 | 76% | 47% | 28 min |
-| 7 | Vote out at level 4 | 76% | 4% | 33 min |
-| 7 | Vote out at level 3 | 30% | 1% | 38 min |
-| 8 | Never vote | 68% | 68% | 24 min |
-| 8 | Vote out at level 5 | 72% | 59% | 24 min |
-| 8 | Vote out at level 4 | 73% | 9% | 28 min |
-| 8 | Vote out at level 3 | 27% | 1% | 37 min |
-| 9 | Never vote | 60% | 60% | 25 min |
-| 9 | Vote out at level 5 | 64% | 45% | 26 min |
-| 9 | Vote out at level 4 | 64% | 4% | 32 min |
-| 9 | Vote out at level 3 | 20% | 0% | 40 min |
+| 6 | Never vote | 60% | 60% | 27 min |
+| 6 | Vote out at level 5 | 69% | 49% | 28 min |
+| 6 | Vote out at level 4 | 59% | 6% | 36 min |
+| 6 | Vote out at level 3 | 18% | 0% | 40 min |
+| 7 | Never vote | 67% | 66% | 28 min |
+| 7 | Vote out at level 5 | 72% | 44% | 29 min |
+| 7 | Vote out at level 4 | 68% | 5% | 38 min |
+| 7 | Vote out at level 3 | 18% | 1% | 44 min |
+| 8 | Never vote | 70% | 70% | 25 min |
+| 8 | Vote out at level 5 | 70% | 60% | 25 min |
+| 8 | Vote out at level 4 | 74% | 8% | 31 min |
+| 8 | Vote out at level 3 | 27% | 1% | 42 min |
+| 9 | Never vote | 59% | 59% | 26 min |
+| 9 | Vote out at level 5 | 63% | 46% | 27 min |
+| 9 | Vote out at level 4 | 70% | 4% | 34 min |
+| 9 | Vote out at level 3 | 30% | 1% | 44 min |
 
-**What this suggests**
-
-- Voting too early, at level 3, badly hurts the team.
-- Voting at level 4 or 5 is only slightly better than never voting. If playtests show nobody bothers to vote, raise the outbreak chance above 50%.
-- Bigger groups have a harder game.
+Voting too early, at level 3, badly hurts the team. If playtests show nobody bothers to vote, raise the outbreak chance above 50%.
 
 If someone has to leave, the host can remove them. This doesn't cause an outbreak or reveal their level.
 

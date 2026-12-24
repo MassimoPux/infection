@@ -24,7 +24,7 @@ const SETTINGS = {
   trialEvery: [150, 60, 600],   // seconds
   trialCost: [3, 0, 10],
   suppressCost: [2, 0, 10],
-  tasksPerSupply: [3, 1, 10],
+  tasksPerSupply: [5, 1, 10],
   taintSec: [60, 0, 300],
   outbreak: [50, 0, 100],
   firstInfected: [0, 0, 3],     // 0 = automatic: 1, or 2 with 8+ players

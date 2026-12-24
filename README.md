@@ -12,7 +12,14 @@ npm test           # rules checks and an end-to-end server check
 npm run balance    # plays whole games with bots and prints win rates
 ```
 
-No dependencies: plain Node.js 18+. To deploy on Render, create a Web Service from this repo. `render.yaml` has the settings, and the free plan works. Games are held in memory, so a restart or redeploy ends any game in progress.
+No dependencies: plain Node.js 18+. ## Deploying on Render
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/MassimoPux/infection)
+
+`render.yaml` has every setting: Node 22, the free plan and the Singapore region. There are no environment variables to add.
+
+- Games are held in memory, so a restart or redeploy ends any game in progress. Don't push changes during a game.
+- The free plan sleeps after 15 minutes without visitors, so the first load can be slow. Open phones keep it awake during a game.
 
 ## Setting up a game
 

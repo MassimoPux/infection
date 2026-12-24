@@ -92,3 +92,4 @@ summary { font: 700 20px var(--head); cursor: pointer; min-height: 32px; }
 @media print { body, .overlay { background: #fff; position: static; } main, .no-print, #toasts, .conn { display: none !important; } .print-card { break-inside: avoid; border: 1px dashed #999; } }
 @media (prefers-reduced-motion: reduce) { .germ { animation: none; } }
 .task > button, .task > .opts, .task > .levels, .task > .track { width: 100%; flex: none; } .task > .cells { width: 100%; }
+.stats .pips { display: flex; flex-wrap: wrap; margin-top: 5px; }

@@ -118,8 +118,14 @@ test('contamination: level 3+ taints for 60 seconds, at the full spread chance',
   go(2, 4, 61000); assert.strictEqual(p[2].level, 0);
   g.rand = () => 0.26; go(0, 5, 0); go(3, 5, 10); assert.strictEqual(p[3].level, 0);
 });
-test('three solo tasks make a supply; the same site twice in a row is refused', () => {
-  const { g, p } = setup();
+test('five solo tasks make a supply by default, and the host can change it; the same site twice in a row is refused', () => {
+  assert.strictEqual(new Game('1', 0).settings.tasksPerSupply, 5);
+  for (const n of [5, 2]) {
+    const x = setup(6, { tasksPerSupply: n });
+    for (let i = 1; i <= n; i++) { assert.strictEqual(x.g.supplies, 3); x.g.openSite(x.p[1], i, 0); x.g.startSolo(x.p[1], 0); x.g.finishSolo(x.p[1], true, 0); }
+    assert.strictEqual(x.g.supplies, 4);
+  }
+  const { g, p } = setup(6, { tasksPerSupply: 3 });
   for (let i = 1; i <= 3; i++) { g.openSite(p[1], i, 0); g.startSolo(p[1], 0); g.finishSolo(p[1], true, 0); }
   assert.strictEqual(g.supplies, 4); assert.throws(() => g.openSite(p[1], 3, 0), /just here/);
 });
