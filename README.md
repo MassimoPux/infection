@@ -23,7 +23,7 @@ No dependencies: plain Node.js 18+. ## Deploying on Render
 
 ## Setting up a game
 
-1. Put out the same Site 1–10 QR cards as False Colours and Thirst. The host can also print them from the lobby.
+1. Put out the Site QR cards, from Site 1 upwards. The standard game uses 10, and the host can choose 3 to 30 in the lobby. The host can also print them from the lobby.
 2. The host names each site and picks where everyone meets for votes.
 3. Everyone joins with the 4-digit code or the lobby QR code.
 4. The host starts the game.

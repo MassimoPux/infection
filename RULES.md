@@ -2,7 +2,7 @@
 
 **Players:** 6–9 is best (the app allows 4–12)
 **Length:** about 25–35 minutes
-**You need:** one phone each, a house to roam, and the printed Site 1–10 QR codes
+**You need:** one phone each, a house to roam, and the printed Site QR cards (10 as standard, up to 30)
 
 ---
 
@@ -31,7 +31,7 @@ If one cure trial both fills the cure bar and infects the last healthy player, t
 
 ## 3. Setup
 
-1. Place the ten QR codes around the house.
+1. Place the QR codes around the house. The game uses 10 sites unless the host picks another number, from 3 to 30, in the lobby. Always use the cards from Site 1 upwards.
 2. The host opens a lobby and everyone joins on their phone.
 3. The host renames each site to match where its code is, such as "Kitchen".
 4. The host starts the game. The group begins with **3 supplies**.

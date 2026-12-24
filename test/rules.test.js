@@ -40,6 +40,14 @@ test('first infected: 1 below 8 players, 2 from 8', () => {
     assert.strictEqual(g.cureTarget, 2.5 * n); assert.strictEqual(g.supplies, 3);
   }
 });
+test('10 sites by default, 3 to 30 by choice, and only those can be used', () => {
+  const { g, p, s } = setup(); assert.strictEqual(g.viewFor(s[0]).siteNames.length, 10); assert.strictEqual(g.printCards().sites.length, 10);
+  assert.strictEqual(g.parseCode('FC:SX3XQZAK'), 11); assert.throws(() => g.openSite(p[1], 11, 0), /not being used/);
+  const x = setup(6, { sites: 30 }); assert.strictEqual(x.g.parseCode('FC:SJMKQTUM'), 30); x.g.openSite(x.p[1], 30, 0); assert.strictEqual(x.p[1].solo.site, 30);
+  const seen = new Set(); for (let i = 0; i < 900; i++) { x.g.supplies = 3; x.g.callTrial(0); seen.add(x.g.trial.site); x.g.trial = null; } assert.strictEqual(seen.size, 30);
+  const l = new Game('1', 0); l.setSettings({ sites: 99 }); assert.strictEqual(l.settings.sites, 30); l.setSiteName(25, 'Shed'); l.meetingSite = 25;
+  l.setSettings({ sites: 12 }); assert.strictEqual(l.meetingSite, 1); l.setSettings({ sites: 30 }); assert.strictEqual(l.label(25), 'Shed');
+});
 test('the host can choose how many start infected', () => {
   for (const n of [1, 2, 3]) {
     const g = new Game('1', 0); for (let i = 0; i < 9; i++) g.addPlayer('p' + i);
@@ -197,7 +205,7 @@ test('settings are checked and only the host can change them', () => {
   const g = new Game('1', 0); const h = g.addPlayer('H', { host: true }); const o = g.addPlayer('O');
   g.handle(h.secret, { type: 'settings', values: { outbreak: 900, trialCost: '4' } }, 0); assert.deepStrictEqual([g.settings.outbreak, g.settings.trialCost], [100, 4]);
   assert.throws(() => g.handle(h.secret, { type: 'settings', values: { nope: 1 } }, 0)); assert.throws(() => g.handle(o.secret, { type: 'settings', values: {} }, 0), /Only the host/);
-  assert.strictEqual(new Set(SITE_CODES).size, 10);
+  assert.strictEqual(new Set(SITE_CODES).size, 30);
 });
 test('60 whole bot games finish', () => { for (let i = 0; i < 60; i++) assert.ok(!play(4 + i % 6, [9, 5, 4][i % 3]).stuck); });
 if (bad) process.exitCode = 1;

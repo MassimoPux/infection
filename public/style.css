@@ -69,6 +69,7 @@ summary { font: 800 23px var(--display); letter-spacing: -.02em; cursor: pointer
 #reader { border-radius: 6px; overflow: hidden; background: var(--ink); color: #fff; min-height: 260px; }
 .task { min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; text-align: center; user-select: none; -webkit-user-select: none; } .task .where { font: 700 19px var(--body); color: var(--violet); }
 .clock { font: 800 26px var(--display); } .result-big { font: 800 50px/1 var(--display); letter-spacing: -.035em; margin: 30px 0 14px; } .result-big.bad { color: var(--red-ink); }
+.stepper { display: grid; grid-template-columns: 64px 1fr 64px; gap: 8px; } .stepper button { margin: 0; font-size: 28px; line-height: 1; padding: 0; } .stepper input { text-align: center; font: 800 24px var(--display); }
 .choices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .choices button { margin: 0; background: #fff; color: var(--deep); box-shadow: inset 0 0 0 2px var(--deep); } .choices button.on { background: var(--deep); color: #fff; } .choices button:disabled { opacity: 1; } .choices button:disabled:not(.on) { opacity: .4; }
 .levels { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; } .levels button { font: 800 28px var(--display); min-height: 64px; margin: 0; padding: 0; }
 .tbar { height: 10px; border-radius: 5px; background: var(--frost); overflow: hidden; margin: 12px 0; } .tbar div { height: 100%; background: var(--violet); }

@@ -12,11 +12,16 @@ const GROUP = require('./group');
 const SITE_CODES = [
   'S2ZSFHF6', 'SB5TMHSM', 'SYADG7M4', 'S29KT2S3', 'S585KCW6',
   'SZ9GRTQU', 'SR2ZPZ74', 'SBAB8HFH', 'SH7U7VSU', 'SFFM8VPJ',
+  'SX3XQZAK', 'SC3DRYG2', 'SYCAHND5', 'SEZMY5SR', 'SRC9U8A2',
+  'SKNHRJ46', 'SNKH3F6Q', 'S5Y7CP3N', 'SH8S8U6U', 'S25KQJTP',
+  'SZHP59H8', 'S4UYBSSM', 'SQ3AHM66', 'S4C3RWD3', 'S9H4ZGMC',
+  'SYACYQ5Q', 'S5M4UAC8', 'SBH5M8CT', 'SQKGDQXW', 'SJMKQTUM',
 ];
 const QR_PREFIX = 'FC:';
 
 // Settings the host can change in the lobby: [default, lowest, highest].
 const SETTINGS = {
+  sites: [10, 3, SITE_CODES.length], // the game uses Site 1 up to this one
   curePerPlayer: [2.5, 0.5, 10],
   levelMin: [3, 0.5, 15],       // minutes per level, normal strain
   firstMin: [6, 0.5, 30],       // minutes per level, first strain
@@ -29,7 +34,7 @@ const SETTINGS = {
   outbreak: [50, 0, 100],
   firstInfected: [0, 0, 3],     // 0 = automatic: 1, or 2 with 8+ players
 };
-const WHOLE = new Set(['trialCost', 'suppressCost', 'tasksPerSupply', 'firstInfected']);
+const WHOLE = new Set(['sites', 'trialCost', 'suppressCost', 'tasksPerSupply', 'firstInfected']);
 const defaults = () => Object.fromEntries(Object.entries(SETTINGS).map(([k, v]) => [k, v[0]]));
 
 const FIXED = {
@@ -139,9 +144,12 @@ class Game {
       if (WHOLE.has(k)) v = Math.round(v);
       this.settings[k] = Math.min(s[2], Math.max(s[1], v));
     }
+    this.fitSites();
   }
 
-  siteNo(n) { n = Number(n); if (!(Number.isInteger(n) && n >= 1 && n <= SITE_CODES.length)) fail('No such site.'); return n; }
+  // The meeting place must be a site that is in the game. Names of unused sites are kept.
+  fitSites() { if (this.meetingSite > this.settings.sites) this.meetingSite = 1; }
+  siteNo(n) { n = Number(n); if (!(Number.isInteger(n) && n >= 1 && n <= this.settings.sites)) fail('That site is not being used in this game.'); return n; }
   setSiteName(n, name) { this.siteNames[this.siteNo(n) - 1] = String(name || '').trim().replace(/\s+/g, ' ').slice(0, 24); }
 
   setDebug(on) {
@@ -373,7 +381,7 @@ class Game {
     const members = [...human, ...shuffle(alive.filter((p) => !human.includes(p)))].slice(0, 3);
     const kinds = Object.keys(GROUP).filter((k) => k !== this.lastGroup);
     this.trial = {
-      id: ++this.trialNo, site: 1 + rint(SITE_CODES.length), required: 1 + rint(3),
+      id: ++this.trialNo, site: 1 + rint(this.settings.sites), required: 1 + rint(3),
       members: members.map((p) => p.id), present: new Set(), decl: new Map(),
       stage: 'gather', deadline: now + FIXED.gatherMs, type: (force && force.type) || pick(kinds),
       g: null, frozenAt: 0, bots: {},
@@ -614,7 +622,7 @@ class Game {
       }
       const threat = this.living().find((q) => q !== p && q.outed && q.level >= this.botVoteAt);
       if (threat && !this.trial && !p.called) { this.callVote(p, threat.id, now); return true; }
-      let n; do { n = 1 + rint(SITE_CODES.length); } while (n === p.lastSite);
+      let n; do { n = 1 + rint(this.settings.sites); } while (n === p.lastSite);
       p.solo = null;
       this.openSite(p, n, now); this.startSolo(p, now);
       if (this.phase === 'running') this.finishSolo(p, rand() < 0.93, now);
@@ -634,7 +642,7 @@ class Game {
     const all = { broadcast: true };
     switch (a.type) {
       case 'settings': needHost(); needLobby(); this.setSettings(a.values); return all;
-      case 'resetSettings': needHost(); needLobby(); this.settings = defaults(); return all;
+      case 'resetSettings': needHost(); needLobby(); this.settings = { ...defaults(), sites: this.settings.sites }; return all;
       case 'siteName': needHost(); needLobby(); this.setSiteName(a.site, a.name); return all;
       case 'meetingSite': needHost(); needLobby(); this.meetingSite = this.siteNo(a.site); return all;
       case 'debug': needHost(); needLobby(); this.setDebug(a.on); return all;
@@ -732,7 +740,7 @@ class Game {
     const full = over || (running && this.seesEverything(secret));
     const v = {
       game: this.code, now, phase: this.phase, isHost: p.id === this.hostId, debug: this.debug,
-      siteNames: this.siteNames, meetingSite: this.meetingSite, settings: this.settings,
+      siteNames: this.siteNames.slice(0, this.settings.sites), meetingSite: this.meetingSite, settings: this.settings,
       points: FIXED.points,
       me: { id: p.id, name: p.name, alive: p.alive },
       players: [...this.players.values()].map((q) => {
@@ -789,7 +797,7 @@ class Game {
     return v;
   }
 
-  printCards() { return { prefix: QR_PREFIX, sites: SITE_CODES.map((code, i) => ({ n: i + 1, code })) }; }
+  printCards() { return { prefix: QR_PREFIX, sites: SITE_CODES.slice(0, this.settings.sites).map((code, i) => ({ n: i + 1, code })) }; }
 }
 
 // ---------- solo tasks ----------

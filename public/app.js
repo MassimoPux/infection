@@ -190,7 +190,8 @@ function viewLobby(st) {
     <p class="small muted">Best with 6 to 9 players. You need at least ${st.minPlayers}.</p></div>
   <div class="card"><h3 id="fi">Infected at the start</h3><div class="choices" role="group" aria-labelledby="fi">${[0, 1, 2, 3].map((n) => `<button class="${st.settings.firstInfected === n ? 'on' : ''}" aria-pressed="${st.settings.firstInfected === n}" data-act="firstInfected" data-n="${n}"${off}>${n || 'Auto'}</button>`).join('')}</div>
     <p class="small muted">${st.settings.firstInfected ? 'Nobody is told who.' : `Auto starts with ${st.players.length >= 8 ? 2 : 1} for ${st.players.length} ${st.players.length === 1 ? 'player' : 'players'}: 1, or 2 with 8 or more. Nobody is told who.`}</p></div>
-  <div class="card"><h3>Sites</h3><p class="small muted">${host ? 'Name each site after where its card is. These are the same cards as False Colours and Thirst.' : 'Where each card is.'}</p>
+  <div class="card"><h3>Sites</h3><label for="set-sites">How many sites</label><div class="stepper"><button data-act="sites" data-by="-1" aria-label="One fewer site"${off || (st.settings.sites <= st.limits.sites[1] ? ' disabled' : '')}>−</button><input id="set-sites" data-setting="sites" type="number" inputmode="numeric" min="${st.limits.sites[1]}" max="${st.limits.sites[2]}" value="${st.settings.sites}"${off}><button data-act="sites" data-by="1" aria-label="One more site"${off || (st.settings.sites >= st.limits.sites[2] ? ' disabled' : '')}>+</button></div>
+    <p class="small muted">${host ? `Put out cards 1 to ${st.settings.sites}, then name each one after where it is. You can use up to ${st.limits.sites[2]}.` : 'Where each card is.'}</p>
     <div class="grid2">${st.siteNames.map((n, i) => `<div><label for="sn-${i}">Site ${i + 1}</label><input id="sn-${i}" data-site="${i + 1}" maxlength="24" value="${esc(n)}" placeholder="Site ${i + 1}"${off}></div>`).join('')}</div>
     <label for="meet">Where everyone meets for votes</label><select id="meet"${off}>${st.siteNames.map((_, i) => `<option value="${i + 1}"${st.meetingSite === i + 1 ? ' selected' : ''}>${esc(siteName(i + 1))}</option>`).join('')}</select></div>
   <details class="card" id="d-settings"><summary>Game settings${changed ? ` (${changed} changed)` : ''}</summary><div class="grid2" style="align-items:end">${Object.keys(SETTING_LABELS).map(field).join('')}</div>
@@ -533,7 +534,7 @@ async function openCards() {
     const c = await post('/api/cards', { game: S.sess.game, secret: S.sess.secret });
     const qr = (txt) => { const q = qrcode(0, 'M'); q.addData(txt); q.make(); return q.createSvgTag({ scalable: true, margin: 2 }); };
     S.sheet = 'cards'; $('#sheet').hidden = false;
-    $('#sheet').innerHTML = `<div class="sheet"><div class="no-print"><h2>QR cards</h2><p>These are the same codes as False Colours and Thirst. If you've printed those, you're ready.</p><button data-act="print">Print</button><button class="ghost" data-act="closeSheet">Close</button></div><div class="print-grid">${c.sites.map((s) => `<div class="print-card">Site ${s.n}${qr(c.prefix + s.code)}</div>`).join('')}</div></div>`;
+    $('#sheet').innerHTML = `<div class="sheet"><div class="no-print"><h2>QR cards</h2><p>Site 1 to Site ${c.sites.length}. They match any Site cards you've already printed.</p><button data-act="print">Print</button><button class="ghost" data-act="closeSheet">Close</button></div><div class="print-grid">${c.sites.map((s) => `<div class="print-card">Site ${s.n}${qr(c.prefix + s.code)}</div>`).join('')}</div></div>`;
   } catch (e) { toast(e.message, 'error'); }
 }
 function openScanner() {
@@ -571,7 +572,7 @@ const TAPS = {
     try { const j = await post(path, { name, ...extra }); history.replaceState(null, '', '/'); saveSess({ game: j.game, secret: j.secret }); connect(); } catch (e) { toast(e.message, 'error'); }
   },
   leave() { if (S.st && S.st.phase === 'running' && !confirm('Leave this game?')) return; saveSess(null); saveHostSess(null); closeAll(); Sound.setActive(false); connect(); },
-  kick: (d) => act('kick', { id: d.id }), addBot: () => act('addBot'), start: () => act('start'), lobby: () => act('lobby'), resetSettings: () => act('resetSettings'), firstInfected: (d) => act('settings', { values: { firstInfected: Number(d.n) } }),
+  kick: (d) => act('kick', { id: d.id }), addBot: () => act('addBot'), start: () => act('start'), lobby: () => act('lobby'), resetSettings: () => act('resetSettings'), sites: (d) => act('settings', { values: { sites: S.st.settings.sites + Number(d.by) } }), firstInfected: (d) => act('settings', { values: { firstInfected: Number(d.n) } }),
   briefed() { Sound.play('start'); return act('briefed'); },
   mute() { Sound.setMuted(!Sound.isMuted()); render(); },
   toggleMe() { S.showMe = !S.showMe; render(); },
